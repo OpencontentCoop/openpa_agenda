@@ -2,7 +2,6 @@
 
 [OpenpaAgenda]
 EnableOverlapGui=disabled
-#WkHtmlToPdfUri=
 StyleVariation_designitalia=
 UseAlternativeLogo=disabled
 #ForceLogoUrl=

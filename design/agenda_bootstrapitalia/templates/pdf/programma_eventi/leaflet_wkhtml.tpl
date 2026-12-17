@@ -9,28 +9,24 @@ $count_events = count($events)}
 {/foreach}
 
 
-<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
-    "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
-<html xmlns="http://www.w3.org/1999/xhtml">
+<!DOCTYPE html>
+<html lang="it">
 <head>
-    <title></title>
-    <link href="https://fonts.googleapis.com/css2?family=Titillium+Web:ital,wght@0,300;0,400;0,600;0,700;1,200;1,400;1,600&display=swap" rel="stylesheet">
+    <meta charset="utf-8">
+    <title>{$programma_eventi.object.name|wash()}</title>
     {include uri="design:pdf/programma_eventi/style.tpl"}
 </head>
 <body class="A4">
-<div id="header"></div>
-<div id="footer"></div>
 
-
-<table>
+<table role="presentation">
     <tr>
         <td>
-            <img src="{$root_node.data_map.logo.content.medium.url|base64_image_data()}" alt=""/>
+            <img src="{$root_node.data_map.logo.content.medium.url|base64_image_data()}" alt="Logo - {social_pagedata().logo_title|wash()}"/>
         </td>
         <td>
             <p><small>{social_pagedata().logo_title|wash()} - {$root_node.url|ezurl(no, full)}</small></p>
             <h1>{$programma_eventi.object.data_map.title.content}</h1>
-            <h2>{$programma_eventi.object.data_map.subtitle.content}</h2>
+            {if $programma_eventi.object.data_map.subtitle.has_content}<h2>{$programma_eventi.object.data_map.subtitle.content|wash()}</h2>{/if}
             {attribute_view_gui attribute=$programma_eventi.object.data_map.description}
         </td>
     </tr>
@@ -41,10 +37,10 @@ $count_events = count($events)}
     {def $is_recurrence = cond(count($recurrences)|gt(1), true(), false())}
     {def $first_event_start = recurrences_strtotime($recurrences[0].start)}
     {def $first_event_end = recurrences_strtotime($recurrences[0].end)}
-    <table class="p-all">
+    <table class="p-all" role="presentation">
         <tr>
             <td style="vertical-align: top;padding-right: 10pt;position: relative;{if $programma_eventi.show_qrcode}height:170px{/if}">
-                <div class="calendar">
+                <div class="calendar" role="img" aria-label="{$first_event_start|datetime( 'custom', '%j %F' )}">
                     <span class="date">
                         {$first_event_start|datetime( 'custom', '%j' )}
                     </span>
@@ -52,14 +48,14 @@ $count_events = count($events)}
                 </div>
                 {if $programma_eventi.show_qrcode}
                     <div style="position: absolute;bottom: 0">
-                        <img width="80" height="80" src="{$event.qrcode_base64_src}" alt=""/>
+                        <img width="80" height="80" src="{$event.qrcode_base64_src}" alt="Codice QR per aprire la pagina dell'evento: {$event.object.name|wash()}"/>
                     </div>
                 {/if}
             </td>
             <td style="vertical-align: top">
-                <h3>{$event.object.name|wash()}</h3>
+                <h2 class="event-title">{$event.object.name|wash()}</h2>
                 {if $event.object|has_attribute('short_event_title')}
-                    <h4>{attribute_view_gui attribute=$event.object|attribute('short_event_title')}</h4>
+                    <h3 class="event-subtitle">{attribute_view_gui attribute=$event.object|attribute('short_event_title')}</h3>
                 {/if}
                 {if $event.luogo_svolgimento}
                     <p>

@@ -202,18 +202,20 @@ class ProgrammaEventiItem extends OCEditorialStuffPostDefault implements OCEdito
         return $this->pdfFilePath;
     }
 
-    public static function useWkhtmltopdf()
+    /**
+     * Uri del servizio Gotenberg: openpa.ini [PdfSettings] GotenbergUri, la stessa impostazione
+     * usata da openpa_bootstrapitalia (BootstrapItaliaPdf). Se non e' configurato si usa ParadoxPDF.
+     *
+     * @return string|false
+     */
+    public static function useGotenberg()
     {
-        $wkhtmltopdf = false;
-        if (isset($_ENV['WKHTMLTOPDF_URI'])) {
-            $wkhtmltopdf = $_ENV['WKHTMLTOPDF_URI'];
-        } elseif (isset($_SERVER['WKHTMLTOPDF_URI'])) {
-            $wkhtmltopdf = $_SERVER['WKHTMLTOPDF_URI'];
-        } elseif (OpenPAINI::variable('OpenpaAgenda', 'WkHtmlToPdfUri', false) !== false) {
-            $wkhtmltopdf = OpenPAINI::variable('OpenpaAgenda', 'WkHtmlToPdfUri');
+        if (!class_exists('BootstrapItaliaPdf')) {
+            return false;
         }
+        $uri = OpenPAINI::variable('PdfSettings', 'GotenbergUri', false);
 
-        return $wkhtmltopdf;
+        return empty($uri) ? false : $uri;
     }
 
     public function generatePdf($currentLayout, $debug = false)
@@ -233,66 +235,50 @@ class ProgrammaEventiItem extends OCEditorialStuffPostDefault implements OCEdito
                 $logoMime = 'png';
         }
 
+        $variables = [
+            'root_node' => $rootNode,
+            'logo_base64_src' => 'data:image/' . $logoMime . ';base64,' . base64_encode($logo->fetchContents()),
+            'programma_eventi' => $this,
+            'root_dir' => eZSys::rootDir(),
+            'cwd' => getcwd(),
+            'layout' => $currentLayout,
+            'debug' => $debug,
+        ];
+
+        if (self::useGotenberg()) {
+            return $this->generatePdfWithGotenberg($variables, $debug);
+        }
+
         $tpl = eZTemplate::factory();
         $tpl->resetVariables();
-        $tpl->setVariable('root_node', $rootNode);
-        $tpl->setVariable('logo_base64_src', 'data:image/' . $logoMime . ';base64,' . base64_encode($logo->fetchContents()));
-        $tpl->setVariable('programma_eventi', $this);
-        $tpl->setVariable('root_dir', eZSys::rootDir());
-        $tpl->setVariable('cwd', getcwd());
-        $tpl->setVariable('layout', $currentLayout);
-        $tpl->setVariable('debug', $debug);
-
-        $wkhtmltopdf = self::useWkhtmltopdf();
-
-        if ($wkhtmltopdf) {
-            return $this->generatePdfWithWkhtmltopdf($wkhtmltopdf, $tpl, $debug);
-        } else {
-            return $this->generatePdfWithParadox($tpl, $debug);
+        foreach ($variables as $name => $value) {
+            $tpl->setVariable($name, $value);
         }
+
+        return $this->generatePdfWithParadox($tpl, $debug);
     }
 
-    private function generatePdfWithWkhtmltopdf($url, eZTemplate $tpl, $debug = false)
+    private function generatePdfWithGotenberg(array $variables, $debug = false)
     {
-        $content = $tpl->fetch('design:pdf/programma_eventi/leaflet_wkhtml.tpl');
+        $pdf = new BootstrapItaliaPdf(
+            $this->getObject(),
+            'design:pdf/programma_eventi/leaflet_wkhtml.tpl',
+            basename($this->generatePdfFilePath()),
+            $variables
+        );
+        $pdf->declarePdfUa();
         if ($debug) {
-            echo $content;
-//            eZDisplayDebug();
+            echo $pdf->generateHtml();
             eZExecution::cleanExit();
         }
 
-        $ch = curl_init();
-        curl_setopt($ch, CURLOPT_URL, $url);
-        curl_setopt($ch, CURLOPT_HTTPHEADER, array('Content-type: application/json'));
-        curl_setopt($ch, CURLOPT_RETURNTRANSFER, 1);
-        $body = json_encode([
-            'contents' => base64_encode(trim($content)),
-            'options' => array(
-                'page-width' => '210mm',
-                'page-height' => '296mm',
-                'margin-top' => '1mm',
-                'margin-left' => '1mm',
-                'margin-right' => '1mm',
-                'margin-bottom' => '1mm',
-                'encoding' => 'UTF-8',
-            ),
-            'header' => base64_encode('<!DOCTYPE html></html>'),
-            'footer' => base64_encode('<!DOCTYPE html></html>')
-        ]);
-        curl_setopt($ch, CURLOPT_POSTFIELDS, $body);
-        $pdfContent = curl_exec($ch);
-        $error = curl_errno($ch);
-        $info = curl_getinfo($ch);
-        if ($info['http_code'] != 200) {
-            $error = $pdfContent;
-        }
-
-        if ($error) {
-            echo $error;
+        try {
+            return $pdf->generatePdf();
+        } catch (Throwable $e) {
+            eZDebug::writeError($e->getMessage(), __METHOD__);
+            echo 'Impossibile generare il pdf';
             eZExecution::cleanExit();
         }
-
-        return $pdfContent;
     }
 
     private function generatePdfWithParadox(eZTemplate $tpl, $debug = false)
