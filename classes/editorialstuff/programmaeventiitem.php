@@ -473,7 +473,8 @@ class ProgrammaEventiItem extends OCEditorialStuffPostDefault implements OCEdito
         if (!isset($eventDataMap['time_interval'])){print_r($objectEvent);die();}
         $timeInterval = $eventDataMap['time_interval']->content();
         $eventsCount = count($timeInterval['events']);
-        $key = $timeInterval['events'][0]['id'];
+        // l'id della fascia oraria è solo "inizio-fine": due eventi con lo stesso orario si sovrascriverebbero
+        $key = $timeInterval['events'][0]['id'] . '.' . $objectEvent->attribute('id');
         $qrCodeFile = OpenPAAgendaQRCode::getFile($objectEvent->mainNodeID());
         $qrCodeFile->fetch();
         $place = '';
