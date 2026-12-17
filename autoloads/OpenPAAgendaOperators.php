@@ -296,7 +296,7 @@ class OpenPAAgendaOperators
                 break;
 
             case 'openagenda_use_wkhtmltopdf':
-                $operatorValue = ProgrammaEventiItem::useWkhtmltopdf();
+                $operatorValue = ProgrammaEventiItem::useGotenberg();
                 break;
         }
     }

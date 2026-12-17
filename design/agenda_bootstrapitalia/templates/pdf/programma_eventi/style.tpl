@@ -1,3 +1,23 @@
+<style>
+    @font-face {ldelim}
+        font-family: "Titillium Web";
+        font-style: normal;
+        font-weight: 400;
+        src: url("{'titillium-web-v10-latin-ext_latin-regular.woff2'|to_base64_font_data()}") format("woff2");
+    {rdelim}
+    @font-face {ldelim}
+        font-family: "Titillium Web";
+        font-style: normal;
+        font-weight: 600;
+        src: url("{'titillium-web-v10-latin-ext_latin-600.woff2'|to_base64_font_data()}") format("woff2");
+    {rdelim}
+    @font-face {ldelim}
+        font-family: "Titillium Web";
+        font-style: normal;
+        font-weight: 700;
+        src: url("{'titillium-web-v10-latin-ext_latin-700.woff2'|to_base64_font_data()}") format("woff2");
+    {rdelim}
+</style>
 {literal}
     <style>
         @page {
@@ -31,6 +51,16 @@
         }
 
         h4 {
+            font-size: 11pt;
+            font-weight: bold;
+        }
+
+        h2.event-title {
+            font-size: 13pt;
+            font-weight: bold;
+        }
+
+        h3.event-subtitle {
             font-size: 11pt;
             font-weight: bold;
         }
